@@ -9,6 +9,8 @@ html
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- FontAwesome pour les icônes -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Supabase JS Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Poppins:wght=300;400;500;600;700;800&display=swap');
         body {
@@ -408,21 +410,118 @@ html
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2"></div>
 
     <script>
+        // --- CONFIGURATION SUPABASE ---
+        const SUPABASE_URL = 'https://dhrpgexexluddnprhjwe.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_krfbtYeS3r73VgDukWrS7g_sY6Fvh97';
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
         // --- CONFIGURATION DU MATCH (Guyane : UTC-3) ---
         // Clôture des paris : 30 Mai 2026 à 17h00 (Heure de Guyane)
-        const KICKOFF_DATE_STR = "2026-05-30T17:00:00-03:00"; 
+        const KICKOFF_DATE_STR = "2026-05-30T17:00:00-03:00";
         const kickoffDate = new Date(KICKOFF_DATE_STR);
-        
+
         // Déclencheur d'ouverture automatique de la fenêtre des résultats à 18h55 heure de Guyane (UTC-3)
         const RESULT_TRIGGER_DATE = new Date("2026-05-30T18:55:00-03:00");
 
         // --- ÉTAT DE L'APPLICATION ---
         let paris = [];
+        let isLoadingData = false;
 
-        // Charger les données depuis le LocalStorage si existantes, sinon liste vide
-        if (localStorage.getItem('paris_sportifs_r973')) {
-            paris = JSON.parse(localStorage.getItem('paris_sportifs_r973'));
+        // Charger et restaurer le pseudo et le score du formulaire
+        function chargerPseudoEtScore() {
+            const pseudoSauvegarde = localStorage.getItem('pseudo_temporaire');
+            const scoreArsenalSauvegarde = localStorage.getItem('score-arsenal-temporaire');
+            const scoresPSGSauvegarde = localStorage.getItem('score-psg-temporaire');
+
+            if (pseudoSauvegarde) {
+                document.getElementById('pseudo').value = pseudoSauvegarde;
+            }
+            if (scoreArsenalSauvegarde) {
+                document.getElementById('score-arsenal').value = scoreArsenalSauvegarde;
+            }
+            if (scoresPSGSauvegarde) {
+                document.getElementById('score-psg').value = scoresPSGSauvegarde;
+            }
         }
+
+        // Sauvegarder le pseudo et le score pendant la saisie (LocalStorage local)
+        document.getElementById('pseudo').addEventListener('input', function() {
+            localStorage.setItem('pseudo_temporaire', this.value);
+        });
+
+        document.getElementById('score-arsenal').addEventListener('input', function() {
+            localStorage.setItem('score-arsenal-temporaire', this.value);
+        });
+
+        document.getElementById('score-psg').addEventListener('input', function() {
+            localStorage.setItem('score-psg-temporaire', this.value);
+        });
+
+        // --- FONCTIONS SUPABASE ---
+        async function chargerParisDepuisSupabase() {
+            if (isLoadingData) return;
+            isLoadingData = true;
+
+            try {
+                const { data, error } = await supabase
+                    .from('pronostics')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (error) throw error;
+
+                paris = data.map(p => ({
+                    pseudo: p.pseudo,
+                    favori: p.favori,
+                    scoreArsenal: p.score_arsenal,
+                    scorePSG: p.score_psg
+                }));
+
+                renderParisList();
+                calculerStatistiques();
+            } catch (error) {
+                console.error('Erreur lors du chargement des données:', error);
+                showToast('⚠️ Impossible de charger les données depuis le serveur', 'error');
+            } finally {
+                isLoadingData = false;
+            }
+        }
+
+        async function ajouterPariASupabase(pseudo, favori, scoreArsenal, scorePSG) {
+            try {
+                const { error } = await supabase
+                    .from('pronostics')
+                    .insert([{
+                        pseudo,
+                        favori,
+                        score_arsenal: scoreArsenal,
+                        score_psg: scorePSG
+                    }]);
+
+                if (error) throw error;
+
+                // Recharger les données depuis le serveur
+                await chargerParisDepuisSupabase();
+                return true;
+            } catch (error) {
+                console.error('Erreur lors de l\'ajout du pari:', error);
+                if (error.code === '23505') {
+                    showToast('❌ Ce pseudo a déjà enregistré un pronostic !', 'error');
+                } else {
+                    showToast('⚠️ Impossible d\'enregistrer le pronostic', 'error');
+                }
+                return false;
+            }
+        }
+
+        // Écouter les changements en temps réel
+        supabase
+            .channel('pronostics-changes')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'pronostics' }, (payload) => {
+                console.log('Changement détecté:', payload);
+                chargerParisDepuisSupabase();
+            })
+            .subscribe();
 
         // --- GESTION DU COMPTE À REBOURS & DÉCLENCHEURS ---
         function updateCountdown() {
@@ -486,9 +585,7 @@ html
 
         // --- GESTION DES PARIS ET STATISTIQUES ---
 
-        function sauvegarderParis() {
-            localStorage.setItem('paris_sportifs_r973', JSON.stringify(paris));
-        }
+        // Fonction sauvegarderParis() est maintenant remplacée par Supabase
 
         function renderParisList() {
             const tbody = document.getElementById('liste-paris-tbody');
@@ -562,7 +659,7 @@ html
         }
 
         // --- SOUMISSION DU FORMULAIRE DE PARI ---
-        document.getElementById('pari-form').addEventListener('submit', function(e) {
+        document.getElementById('pari-form').addEventListener('submit', async function(e) {
             e.preventDefault();
 
             if (new Date() >= kickoffDate) {
@@ -591,31 +688,24 @@ html
                 return;
             }
 
-            const pseudoExiste = paris.some(p => p.pseudo.toLowerCase() === pseudo.toLowerCase());
-            if (pseudoExiste) {
-                showToast("❌ Ce pseudo a déjà enregistré un pronostic !", "error");
-                return;
+            // Ajouter le pari à Supabase
+            const success = await ajouterPariASupabase(pseudo, favori, scoreArsenal, scorePSG);
+
+            if (success) {
+                document.getElementById('pseudo').value = '';
+                if (document.querySelector('input[name="favori"]:checked')) {
+                    document.querySelector('input[name="favori"]:checked').checked = false;
+                }
+                document.getElementById('score-arsenal').value = '';
+                document.getElementById('score-psg').value = '';
+
+                // Effacer les données temporaires du LocalStorage après validation
+                localStorage.removeItem('pseudo_temporaire');
+                localStorage.removeItem('score-arsenal-temporaire');
+                localStorage.removeItem('score-psg-temporaire');
+
+                showToast("✅ Pronostic enregistré avec succès !", "success");
             }
-
-            paris.push({
-                pseudo,
-                favori,
-                scoreArsenal,
-                scorePSG
-            });
-
-            sauvegarderParis();
-            renderParisList();
-            calculerStatistiques();
-
-            document.getElementById('pseudo').value = '';
-            if (document.querySelector('input[name="favori"]:checked')) {
-                document.querySelector('input[name="favori"]:checked').checked = false;
-            }
-            document.getElementById('score-arsenal').value = '';
-            document.getElementById('score-psg').value = '';
-
-            showToast("✅ Pronostic enregistré avec succès !", "success");
         });
 
         // --- GESTION DU MODAL RÉSULTATS & CALCUL PODIUM ---
@@ -798,9 +888,9 @@ html
         }
 
         // --- ENREGISTREMENTS ET INITIALISATION ---
-        
-        renderParisList();
-        calculerStatistiques();
+
+        chargerPseudoEtScore();
+        chargerParisDepuisSupabase();
 
         updateCountdown();
         const countdownInterval = setInterval(updateCountdown, 1000);
