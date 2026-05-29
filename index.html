@@ -1,900 +1,846 @@
-html
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pronos CL : Arsenal vs PSG</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- FontAwesome pour les icônes -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Supabase JS Client -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght=300;400;500;600;700;800&display=swap');
-        body {
-            font-family: 'Poppins', sans-serif;
-            background-color: #0b0f19;
-            color: #f3f4f6;
-        }
-        .glass {
-            background: rgba(17, 24, 39, 0.7);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-        }
-        .gold-glow {
-            box-shadow: 0 0 20px rgba(245, 158, 11, 0.3);
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pronos CL : Arsenal vs PSG</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Supabase JS -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --arsenal: #EF0107;
+      --psg: #003FA5;
+      --gold: #F5A623;
+      --bg: #080c14;
+      --glass: rgba(15, 20, 35, 0.75);
+    }
+    body {
+      font-family: 'Poppins', sans-serif;
+      background-color: var(--bg);
+      color: #e5e7eb;
+      min-height: 100vh;
+    }
+    .bebas { font-family: 'Bebas Neue', cursive; }
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,0.07);
+    }
+    .gold-glow { box-shadow: 0 0 24px rgba(245,166,35,0.35); }
+    .arsenal-glow { box-shadow: 0 0 20px rgba(239,1,7,0.25); }
+    .psg-glow { box-shadow: 0 0 20px rgba(0,63,165,0.25); }
+
+    /* Compteur animé */
+    @keyframes pulse-num {
+      0%,100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+    .tick { animation: pulse-num 1s ease-in-out; }
+
+    /* Table row hover */
+    .pari-row { transition: background 0.2s; }
+    .pari-row:hover { background: rgba(255,255,255,0.04); }
+
+    /* Toast */
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+    .toast { animation: slideUp 0.3s ease forwards; }
+    @keyframes fadeOut {
+      to { opacity: 0; transform: translateY(-10px); }
+    }
+    .toast-out { animation: fadeOut 0.3s ease forwards; }
+
+    /* Barre de progression */
+    .bar-segment { transition: width 0.6s cubic-bezier(.4,0,.2,1); }
+
+    /* Spinner */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner { animation: spin 0.8s linear infinite; }
+
+    /* Score badge flicker lors du rechargement */
+    @keyframes fresh {
+      0% { background: rgba(245,166,35,0.15); }
+      100% { background: transparent; }
+    }
+    .fresh-row { animation: fresh 1.5s ease; }
+
+    /* Fond étoilé */
+    .stars {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background: 
+        radial-gradient(ellipse at 20% 20%, rgba(0,63,165,0.15) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 80%, rgba(239,1,7,0.12) 0%, transparent 50%);
+    }
+    .content { position: relative; z-index: 1; }
+  </style>
 </head>
-<body class="min-h-screen pb-12">
+<body>
+  <div class="stars"></div>
+  <div class="content pb-16">
 
-    <!-- Header / Bannière du Match -->
-    <header class="relative overflow-hidden bg-gradient-to-b from-blue-900 via-slate-900 to-[#0b0f19] py-12 px-4 border-b border-gray-800">
-        <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#3b82f6_1px,transparent_1px)] [background-size:16px_16px]"></div>
-        
-        <div class="max-w-5xl mx-auto text-center relative z-10">
-            <div class="inline-flex items-center gap-2 bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs font-bold uppercase tracking-widest px-4 py-1.5 rounded-full mb-6">
-                <i class="fa-solid fa-trophy text-amber-400 animate-pulse"></i> UEFA Champions League
-            </div>
-            
-            <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-8">
-                <span class="text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-white">ARSENAL</span>
-                <span class="text-gray-400 text-2xl md:text-4xl font-normal mx-3">VS</span>
-                <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-red-500">PSG</span>
-            </h1>
+    <!-- ===== HEADER ===== -->
+    <header class="relative overflow-hidden border-b border-white/5 py-10 px-4">
+      <div class="absolute inset-0 opacity-5 bg-[linear-gradient(45deg,rgba(255,255,255,.03)_25%,transparent_25%,transparent_50%,rgba(255,255,255,.03)_50%,rgba(255,255,255,.03)_75%,transparent_75%)] [background-size:8px_8px]"></div>
+      <div class="max-w-5xl mx-auto text-center relative z-10">
 
-            <p class="text-gray-400 text-sm md:text-base font-medium mb-8">
-                <i class="fa-solid fa-calendar-days mr-2 text-red-500"></i> 30 Mai 2026 à 17h00 <span class="bg-gray-800 text-gray-300 text-xs px-2.5 py-1 rounded ml-2">Heure de Guyane (UTC-3)</span>
-            </p>
-
-            <!-- Compte à rebours -->
-            <div class="glass max-w-xl mx-auto rounded-2xl p-6 border border-blue-500/20 shadow-2xl">
-                <p id="countdown-title" class="text-gray-400 text-xs uppercase tracking-widest font-bold mb-4">Temps restant avant la clôture des paris (17h00)</p>
-                <div id="countdown" class="grid grid-cols-4 gap-2 md:gap-4 max-w-md mx-auto">
-                    <div class="bg-slate-900/80 p-3 rounded-xl border border-gray-800">
-                        <span id="days" class="block text-2xl md:text-4xl font-black text-blue-400">00</span>
-                        <span class="text-[10px] uppercase text-gray-500 font-bold">Jours</span>
-                    </div>
-                    <div class="bg-slate-900/80 p-3 rounded-xl border border-gray-800">
-                        <span id="hours" class="block text-2xl md:text-4xl font-black text-blue-400">00</span>
-                        <span class="text-[10px] uppercase text-gray-500 font-bold">Heures</span>
-                    </div>
-                    <div class="bg-slate-900/80 p-3 rounded-xl border border-gray-800">
-                        <span id="minutes" class="block text-2xl md:text-4xl font-black text-blue-400">00</span>
-                        <span class="text-[10px] uppercase text-gray-500 font-bold">Min</span>
-                    </div>
-                    <div class="bg-slate-900/80 p-3 rounded-xl border border-gray-800">
-                        <span id="seconds" class="block text-2xl md:text-4xl font-black text-red-400">00</span>
-                        <span class="text-[10px] uppercase text-gray-500 font-bold">Sec</span>
-                    </div>
-                </div>
-                <div id="countdown-closed" class="hidden text-center py-2">
-                    <span class="inline-flex items-center gap-2 text-red-400 font-extrabold text-lg uppercase tracking-wider bg-red-500/10 border border-red-500/30 px-6 py-2 rounded-full">
-                        <i class="fa-solid fa-lock"></i> Les paris sont clôturés !
-                    </span>
-                </div>
-            </div>
+        <!-- Badge UCL -->
+        <div class="inline-flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold uppercase tracking-widest px-4 py-1.5 rounded-full mb-6">
+          <i class="fa-solid fa-trophy animate-pulse"></i> UEFA Champions League · Finale 2026
         </div>
+
+        <!-- Titre du match -->
+        <h1 class="bebas text-5xl md:text-8xl tracking-wide mb-2 leading-none">
+          <span style="color:var(--arsenal)">ARSENAL</span>
+          <span class="text-gray-500 text-3xl md:text-5xl mx-3">vs</span>
+          <span style="color:#4d90fe">PSG</span>
+        </h1>
+        <p class="text-gray-500 text-sm mb-8">
+          <i class="fa-solid fa-calendar-days mr-2 text-red-400"></i>
+          30 Mai 2026 · 17h00 heure de Guyane (UTC-3)
+          <span class="bg-gray-800 text-gray-400 text-xs px-2 py-0.5 rounded ml-2">Cayenne</span>
+        </p>
+
+        <!-- Compte à rebours -->
+        <div class="glass max-w-lg mx-auto rounded-2xl p-6 border border-blue-500/15 shadow-2xl">
+          <p id="countdown-title" class="text-gray-500 text-xs uppercase tracking-widest font-bold mb-4">Clôture des paris dans</p>
+          <div id="countdown-grid" class="grid grid-cols-4 gap-3 max-w-xs mx-auto">
+            <div class="bg-slate-950 p-3 rounded-xl border border-gray-800 text-center">
+              <span id="cd-days" class="block bebas text-3xl md:text-4xl text-blue-400">00</span>
+              <span class="text-[10px] uppercase text-gray-600 font-semibold">Jours</span>
+            </div>
+            <div class="bg-slate-950 p-3 rounded-xl border border-gray-800 text-center">
+              <span id="cd-hours" class="block bebas text-3xl md:text-4xl text-blue-400">00</span>
+              <span class="text-[10px] uppercase text-gray-600 font-semibold">Heures</span>
+            </div>
+            <div class="bg-slate-950 p-3 rounded-xl border border-gray-800 text-center">
+              <span id="cd-minutes" class="block bebas text-3xl md:text-4xl text-blue-400">00</span>
+              <span class="text-[10px] uppercase text-gray-600 font-semibold">Min</span>
+            </div>
+            <div class="bg-slate-950 p-3 rounded-xl border border-gray-800 text-center">
+              <span id="cd-seconds" class="block bebas text-3xl md:text-4xl text-red-400">00</span>
+              <span class="text-[10px] uppercase text-gray-600 font-semibold">Sec</span>
+            </div>
+          </div>
+          <div id="countdown-closed" class="hidden text-center py-2">
+            <span class="inline-flex items-center gap-2 text-red-400 font-extrabold text-sm uppercase tracking-wider bg-red-500/10 border border-red-500/30 px-5 py-2 rounded-full">
+              <i class="fa-solid fa-lock"></i> Paris clôturés — Match en cours !
+            </span>
+          </div>
+        </div>
+
+      </div>
     </header>
 
-    <!-- Corps Principal de l'Application -->
+    <!-- ===== CORPS PRINCIPAL ===== -->
     <main class="max-w-6xl mx-auto px-4 mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
-        
-        <!-- Colonne Gauche : Formulaire de Pari / Statut -->
-        <div class="lg:col-span-5 space-y-6">
-            
-            <!-- Formulaire de Pari -->
-            <div id="pari-section" class="glass rounded-2xl p-6 shadow-xl border border-gray-800">
-                <h2 class="text-xl font-bold mb-4 flex items-center gap-2 text-blue-400">
-                    <i class="fa-solid fa-pen-to-square"></i> Placer votre pronostic
-                </h2>
-                
-                <form id="pari-form" class="space-y-4">
-                    <!-- Pseudo -->
-                    <div>
-                        <label for="pseudo" class="block text-xs font-semibold uppercase text-gray-400 mb-2">Votre Pseudo</label>
-                        <div class="relative">
-                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">
-                                <i class="fa-solid fa-user"></i>
-                            </span>
-                            <input type="text" id="pseudo" required placeholder="Ex: GuyaneProneur973" 
-                                class="w-full bg-slate-950 border border-gray-800 rounded-xl py-3 pl-10 pr-4 text-white placeholder-gray-600 focus:outline-none focus:border-blue-500 transition-colors">
-                        </div>
-                    </div>
 
-                    <!-- Choix du vainqueur (favori) -->
-                    <div>
-                        <label class="block text-xs font-semibold uppercase text-gray-400 mb-2">Qui va se qualifier / l'emporter ?</label>
-                        <div class="grid grid-cols-2 gap-4">
-                            <label class="cursor-pointer">
-                                <input type="radio" name="favori" value="Arsenal" required class="peer sr-only">
-                                <div class="bg-slate-950 border border-gray-800 peer-checked:border-red-500 peer-checked:bg-red-500/10 text-center py-3 rounded-xl transition-all font-semibold text-sm hover:border-gray-700 flex flex-col items-center justify-center gap-1">
-                                    <span class="text-white">Arsenal</span>
-                                    <span class="text-[9px] text-gray-500 font-normal">Vainqueur final</span>
-                                </div>
-                            </label>
-                            <label class="cursor-pointer">
-                                <input type="radio" name="favori" value="PSG" required class="peer sr-only">
-                                <div class="bg-slate-950 border border-gray-800 peer-checked:border-blue-500 peer-checked:bg-blue-500/10 text-center py-3 rounded-xl transition-all font-semibold text-sm hover:border-gray-700 flex flex-col items-center justify-center gap-1">
-                                    <span class="text-white">PSG</span>
-                                    <span class="text-[9px] text-gray-500 font-normal">Vainqueur final</span>
-                                </div>
-                            </label>
-                        </div>
-                        <p class="text-[10px] text-gray-500 mt-2 italic leading-snug">
-                            * Note : Si vous pronostiquez un score d'égalité (ex: 2-2), l'équipe sélectionnée ici sera considérée comme votre vainqueur pronostiqué aux tirs au but.
-                        </p>
-                    </div>
+      <!-- === COLONNE GAUCHE : FORMULAIRE === -->
+      <div class="lg:col-span-5 space-y-5">
 
-                    <!-- Score Exact -->
-                    <div>
-                        <label class="block text-xs font-semibold uppercase text-gray-400 mb-2">Score Exact Prédit (90 min + Prol.)</label>
-                        <div class="grid grid-cols-5 items-center gap-2 bg-slate-950 p-3 rounded-xl border border-gray-800">
-                            <!-- Arsenal Score -->
-                            <div class="col-span-2 text-center">
-                                <span class="block text-[11px] text-gray-500 font-bold mb-1">ARSENAL</span>
-                                <input type="number" id="score-arsenal" min="0" max="99" required placeholder="0" 
-                                    class="w-full text-center bg-slate-900 border border-gray-700 rounded-lg py-2 text-xl font-bold text-white focus:outline-none focus:border-red-500">
-                            </div>
-                            <!-- Séparateur -->
-                            <div class="col-span-1 text-center text-gray-500 font-bold text-lg">
-                                -
-                            </div>
-                            <!-- PSG Score -->
-                            <div class="col-span-2 text-center">
-                                <span class="block text-[11px] text-gray-500 font-bold mb-1">PSG</span>
-                                <input type="number" id="score-psg" min="0" max="99" required placeholder="0" 
-                                    class="w-full text-center bg-slate-900 border border-gray-700 rounded-lg py-2 text-xl font-bold text-white focus:outline-none focus:border-blue-500">
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Bouton Submit -->
-                    <button type="submit" id="btn-valider" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg transition-all transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-paper-plane"></i> Enregistrer mon pronostic
-                    </button>
-                </form>
+        <!-- Formulaire -->
+        <div id="pari-section" class="glass rounded-2xl p-6 shadow-xl border border-gray-800">
+          <h2 class="text-lg font-bold mb-5 flex items-center gap-2 text-blue-400">
+            <i class="fa-solid fa-pen-to-square"></i> Votre pronostic
+          </h2>
+          <form id="pari-form" class="space-y-4">
+            <!-- Pseudo -->
+            <div>
+              <label class="block text-xs font-semibold uppercase text-gray-500 mb-2">Pseudo</label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-3 flex items-center text-gray-600"><i class="fa-solid fa-user text-sm"></i></span>
+                <input type="text" id="pseudo" required maxlength="30" placeholder="Ex: GuyaneProneur973"
+                  class="w-full bg-slate-950 border border-gray-800 rounded-xl py-3 pl-9 pr-4 text-white placeholder-gray-700 focus:outline-none focus:border-blue-500 transition-colors text-sm">
+              </div>
             </div>
 
-            <!-- Message d'arrêt des inscriptions -->
-            <div id="pari-closed-alert" class="hidden glass rounded-2xl p-6 text-center border border-red-500/20 shadow-xl space-y-3">
-                <div class="w-12 h-12 rounded-full bg-red-500/10 text-red-500 flex items-center justify-center mx-auto text-xl">
-                    <i class="fa-solid fa-lock"></i>
-                </div>
-                <h3 class="text-lg font-bold text-red-400">Inscriptions closes</h3>
-                <p class="text-sm text-gray-400 leading-relaxed">
-                    Le match a débuté le 30 mai 2026 à 17h00. Les pronostics sont verrouillés. Suivez le match et attendez le coup de sifflet final pour inscrire les scores !
-                </p>
+            <!-- Choix qualifié -->
+            <div>
+              <label class="block text-xs font-semibold uppercase text-gray-500 mb-2">Qui se qualifie ?</label>
+              <div class="grid grid-cols-2 gap-3">
+                <label class="cursor-pointer group">
+                  <input type="radio" name="favori" value="Arsenal" required class="peer sr-only">
+                  <div class="border border-gray-800 peer-checked:border-red-500 peer-checked:bg-red-500/10 text-center py-3 rounded-xl transition-all text-sm font-semibold hover:border-gray-700 flex flex-col items-center gap-1 bg-slate-950">
+                    <span class="text-2xl">🔴</span>
+                    <span class="text-white text-xs">Arsenal</span>
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="favori" value="PSG" required class="peer sr-only">
+                  <div class="border border-gray-800 peer-checked:border-blue-500 peer-checked:bg-blue-500/10 text-center py-3 rounded-xl transition-all text-sm font-semibold hover:border-gray-700 flex flex-col items-center gap-1 bg-slate-950">
+                    <span class="text-2xl">🔵</span>
+                    <span class="text-white text-xs">PSG</span>
+                  </div>
+                </label>
+              </div>
+              <p class="text-[10px] text-gray-600 mt-2 italic">* Score nul = votre qualifié gagne aux TAB.</p>
             </div>
 
-            <!-- Widget Info Guyane -->
-            <div class="glass rounded-2xl p-4 border border-gray-800 flex items-center gap-3">
-                <div class="bg-emerald-500/10 text-emerald-400 w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0">
-                    <i class="fa-solid fa-earth-americas"></i>
+            <!-- Score -->
+            <div>
+              <label class="block text-xs font-semibold uppercase text-gray-500 mb-2">Score prédit (90min + Prol.)</label>
+              <div class="flex items-center gap-3 bg-slate-950 p-4 rounded-xl border border-gray-800 justify-center">
+                <div class="text-center">
+                  <span class="block text-[10px] text-gray-600 font-bold mb-1">ARS</span>
+                  <input type="number" id="score-arsenal" min="0" max="20" required placeholder="0"
+                    class="w-16 text-center bg-slate-900 border border-gray-700 rounded-lg py-2 text-2xl font-black text-white focus:outline-none focus:border-red-500">
                 </div>
-                <div>
-                    <h4 class="text-xs font-bold text-emerald-400 uppercase tracking-wider">Hôte de Guyane</h4>
-                    <p class="text-xs text-gray-400">Heure locale de Cayenne (UTC-3).</p>
+                <span class="text-gray-600 font-black text-2xl">–</span>
+                <div class="text-center">
+                  <span class="block text-[10px] text-gray-600 font-bold mb-1">PSG</span>
+                  <input type="number" id="score-psg" min="0" max="20" required placeholder="0"
+                    class="w-16 text-center bg-slate-900 border border-gray-700 rounded-lg py-2 text-2xl font-black text-white focus:outline-none focus:border-blue-500">
                 </div>
+              </div>
             </div>
 
+            <!-- Bouton -->
+            <button type="submit" id="btn-valider" class="w-full bg-gradient-to-r from-blue-700 to-indigo-700 hover:from-blue-600 hover:to-indigo-600 text-white font-bold py-3.5 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed">
+              <i class="fa-solid fa-paper-plane" id="btn-icon"></i>
+              <span id="btn-label">Enregistrer mon pronostic</span>
+            </button>
+          </form>
         </div>
 
-        <!-- Colonne Droite : Statistiques de la Communauté & Participants -->
-        <div class="lg:col-span-7 space-y-6">
-            
-            <!-- Statistiques globales -->
-            <div class="glass rounded-2xl p-6 shadow-xl border border-gray-800">
-                <h2 class="text-xl font-bold mb-4 flex items-center gap-2 text-emerald-400">
-                    <i class="fa-solid fa-chart-pie"></i> Statistiques des Pronostics
-                </h2>
-
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                    <!-- Total Paris -->
-                    <div class="bg-slate-950 p-4 rounded-xl border border-gray-900 text-center">
-                        <span class="block text-xs uppercase text-gray-500 font-bold mb-1">Parieurs inscrits</span>
-                        <span id="stat-total-parieurs" class="text-3xl font-black text-white">0</span>
-                    </div>
-                    <!-- Tendance Arsenal -->
-                    <div class="bg-slate-950 p-4 rounded-xl border border-gray-900 text-center">
-                        <span class="block text-xs uppercase text-red-400 font-bold mb-1">Favori : Arsenal</span>
-                        <span id="stat-fav-arsenal" class="text-3xl font-black text-red-500">50%</span>
-                    </div>
-                    <!-- Tendance PSG -->
-                    <div class="bg-slate-950 p-4 rounded-xl border border-gray-900 text-center">
-                        <span class="block text-xs uppercase text-blue-400 font-bold mb-1">Favori : PSG</span>
-                        <span id="stat-fav-psg" class="text-3xl font-black text-blue-500">50%</span>
-                    </div>
-                </div>
-
-                <!-- Répartition graphique simplifiée -->
-                <div class="space-y-2">
-                    <span class="text-xs uppercase text-gray-400 font-semibold">Tendance de Qualification</span>
-                    <div class="h-4 w-full rounded-full bg-slate-900 overflow-hidden flex">
-                        <div id="bar-arsenal" class="bg-red-500 h-full transition-all duration-500" style="width: 50%"></div>
-                        <div id="bar-psg" class="bg-blue-500 h-full transition-all duration-500" style="width: 50%"></div>
-                    </div>
-                    <div class="flex justify-between text-[11px] text-gray-500 font-bold px-1">
-                        <span>Arsenal (<span id="lbl-bar-arsenal">50%</span>)</span>
-                        <span>PSG (<span id="lbl-bar-psg">50%</span>)</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Liste des Participants / Paris -->
-            <div class="glass rounded-2xl p-6 shadow-xl border border-gray-800">
-                <div class="flex justify-between items-center mb-4">
-                    <h2 class="text-lg font-bold flex items-center gap-2 text-white">
-                        <i class="fa-solid fa-list-ol text-indigo-400"></i> Liste des Pronostics
-                    </h2>
-                    <span id="badge-total" class="bg-indigo-500/10 text-indigo-400 text-xs font-extrabold px-3 py-1 rounded-full border border-indigo-500/20">
-                        0 Pari(s)
-                    </span>
-                </div>
-
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm">
-                        <thead>
-                            <tr class="border-b border-gray-800 text-gray-500 text-xs uppercase tracking-wider">
-                                <th class="pb-3 pl-2">Pseudo</th>
-                                <th class="pb-3 text-center">Qualifié Élu (TAB inclus)</th>
-                                <th class="pb-3 text-right pr-2">Score Prédit</th>
-                            </tr>
-                        </thead>
-                        <tbody id="liste-paris-tbody" class="divide-y divide-gray-800/50">
-                            <!-- Généré par JS -->
-                            <tr id="empty-row">
-                                <td colspan="3" class="py-6 text-center text-gray-600 italic">
-                                    Aucun pronostic enregistré pour le moment. Soyez le premier !
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
+        <!-- Paris clôturés -->
+        <div id="pari-closed-alert" class="hidden glass rounded-2xl p-6 text-center border border-red-500/20 shadow-xl space-y-3">
+          <div class="w-12 h-12 rounded-full bg-red-500/10 text-red-500 flex items-center justify-center mx-auto text-xl"><i class="fa-solid fa-lock"></i></div>
+          <h3 class="text-lg font-bold text-red-400">Inscriptions closes</h3>
+          <p class="text-sm text-gray-500 leading-relaxed">Le match a débuté. Les pronostics sont verrouillés.</p>
+          <button onclick="ouvrirResultats()" class="inline-flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 text-amber-400 font-bold px-5 py-2.5 rounded-xl text-sm hover:bg-amber-500/20 transition-colors">
+            <i class="fa-solid fa-crown"></i> Saisir le score final & podium
+          </button>
         </div>
+
+        <!-- Bouton admin (visible après clôture) -->
+        <div id="admin-trigger" class="hidden text-center">
+          <button onclick="ouvrirResultats()" class="inline-flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 text-amber-400 font-bold px-5 py-2.5 rounded-xl text-sm hover:bg-amber-500/20 transition-colors glass">
+            <i class="fa-solid fa-crown"></i> Saisir score final & Podium
+          </button>
+        </div>
+
+        <!-- Widget Guyane -->
+        <div class="glass rounded-2xl p-4 border border-gray-800 flex items-center gap-3">
+          <div class="bg-emerald-500/10 text-emerald-400 w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0">
+            <i class="fa-solid fa-earth-americas"></i>
+          </div>
+          <div>
+            <h4 class="text-xs font-bold text-emerald-400 uppercase tracking-wider">Heure Guyane</h4>
+            <p class="text-xs text-gray-500">Cayenne · UTC-3 · Coup d'envoi 17h00 le 30/05/2026</p>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- === COLONNE DROITE : STATS & LISTE === -->
+      <div class="lg:col-span-7 space-y-5">
+
+        <!-- Stats -->
+        <div class="glass rounded-2xl p-6 shadow-xl border border-gray-800">
+          <div class="flex items-center justify-between mb-5">
+            <h2 class="text-lg font-bold flex items-center gap-2 text-emerald-400">
+              <i class="fa-solid fa-chart-pie"></i> Statistiques communauté
+            </h2>
+            <button onclick="chargerParis()" id="refresh-btn" title="Actualiser" class="text-gray-600 hover:text-gray-300 transition-colors p-1">
+              <i class="fa-solid fa-arrows-rotate text-sm" id="refresh-icon"></i>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 mb-5">
+            <div class="bg-slate-950 p-4 rounded-xl border border-gray-900 text-center">
+              <span class="block text-xs uppercase text-gray-600 font-bold mb-1">Parieurs</span>
+              <span id="stat-total" class="bebas text-3xl text-white">0</span>
+            </div>
+            <div class="bg-slate-950 p-4 rounded-xl border border-gray-900 text-center">
+              <span class="block text-xs uppercase text-red-500 font-bold mb-1">Arsenal</span>
+              <span id="stat-arsenal" class="bebas text-3xl text-red-400">50%</span>
+            </div>
+            <div class="bg-slate-950 p-4 rounded-xl border border-gray-900 text-center">
+              <span class="block text-xs uppercase text-blue-400 font-bold mb-1">PSG</span>
+              <span id="stat-psg" class="bebas text-3xl text-blue-400">50%</span>
+            </div>
+          </div>
+
+          <!-- Barre de tendance -->
+          <div class="space-y-1.5">
+            <span class="text-xs text-gray-600 font-semibold uppercase">Tendance qualification</span>
+            <div class="h-3 w-full rounded-full bg-slate-900 overflow-hidden flex">
+              <div id="bar-arsenal" class="bar-segment bg-red-500 h-full" style="width:50%"></div>
+              <div id="bar-psg" class="bar-segment bg-blue-500 h-full" style="width:50%"></div>
+            </div>
+            <div class="flex justify-between text-[11px] text-gray-600 font-bold px-0.5">
+              <span>Arsenal (<span id="lbl-arsenal">50%</span>)</span>
+              <span>PSG (<span id="lbl-psg">50%</span>)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Liste des pronostics -->
+        <div class="glass rounded-2xl p-6 shadow-xl border border-gray-800">
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="text-lg font-bold flex items-center gap-2 text-white">
+              <i class="fa-solid fa-list-ol text-indigo-400"></i> Tous les pronostics
+            </h2>
+            <span id="badge-total" class="bg-indigo-500/10 text-indigo-400 text-xs font-extrabold px-3 py-1 rounded-full border border-indigo-500/20">0 pari(s)</span>
+          </div>
+
+          <!-- Chargement -->
+          <div id="loading-state" class="py-8 text-center">
+            <div class="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full spinner mx-auto mb-3"></div>
+            <p class="text-gray-600 text-xs">Connexion à Supabase…</p>
+          </div>
+
+          <!-- Tableau -->
+          <div id="table-wrapper" class="hidden overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead>
+                <tr class="border-b border-gray-800 text-gray-600 text-xs uppercase tracking-wider">
+                  <th class="pb-3 pl-2">#</th>
+                  <th class="pb-3">Pseudo</th>
+                  <th class="pb-3 text-center">Qualifié</th>
+                  <th class="pb-3 text-right pr-2">Score</th>
+                </tr>
+              </thead>
+              <tbody id="paris-tbody" class="divide-y divide-gray-800/40">
+                <tr id="empty-row">
+                  <td colspan="4" class="py-8 text-center text-gray-700 italic text-sm">Aucun pronostic — soyez le premier !</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
     </main>
 
-    <!-- MODAL DE SAISIE DE RÉSULTAT ET PODIUM FINAL (OUVERTURE AUTOMATIQUE) -->
-    <div id="modal-resultat" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
-        <div class="bg-slate-900 border border-gray-800 w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
-            
-            <!-- Header Modal -->
-            <div class="bg-gradient-to-r from-blue-900 to-indigo-900 p-6 border-b border-gray-800 flex justify-between items-center">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 bg-amber-500/20 text-amber-400 rounded-full flex items-center justify-center text-lg shadow-inner">
-                        <i class="fa-solid fa-crown"></i>
-                    </div>
-                    <div>
-                        <h3 class="font-extrabold text-lg text-white">Clôture du match & Podium</h3>
-                        <p class="text-xs text-blue-300">Entrez le score final pour calculer les gagnants.</p>
-                    </div>
-                </div>
-                <button onclick="fermerModal()" class="text-gray-400 hover:text-white transition-colors p-1">
-                    <i class="fa-solid fa-xmark text-xl"></i>
+    <!-- ===== MODAL RÉSULTATS & PODIUM ===== -->
+    <div id="modal-resultat" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+      <div class="bg-slate-900 border border-gray-800 w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden max-h-screen overflow-y-auto">
+
+        <!-- Header modal -->
+        <div class="bg-gradient-to-r from-slate-900 to-indigo-950 p-5 border-b border-gray-800 flex justify-between items-center sticky top-0">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-amber-500/20 text-amber-400 rounded-full flex items-center justify-center text-lg"><i class="fa-solid fa-crown"></i></div>
+            <div>
+              <h3 class="font-extrabold text-base text-white">Clôture du match & Podium</h3>
+              <p class="text-xs text-gray-500">Entrez le score final pour désigner les vainqueurs.</p>
+            </div>
+          </div>
+          <button onclick="fermerModal()" class="text-gray-500 hover:text-white transition-colors">
+            <i class="fa-solid fa-xmark text-xl"></i>
+          </button>
+        </div>
+
+        <div class="p-6 space-y-6">
+
+          <!-- Saisie score réel -->
+          <div class="bg-slate-950 p-5 rounded-xl border border-gray-800">
+            <h4 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4 text-center">Score officiel final (prol. incluses)</h4>
+            <div class="flex items-center justify-center gap-4">
+              <div class="text-center">
+                <span class="block text-xs text-gray-600 mb-1">Arsenal</span>
+                <input type="number" id="final-arsenal" min="0" max="20" value="2"
+                  class="w-16 text-center bg-slate-900 border border-gray-700 rounded-lg py-2 text-2xl font-black text-white focus:outline-none focus:border-red-500">
+              </div>
+              <span class="text-gray-600 font-black text-2xl mt-4">–</span>
+              <div class="text-center">
+                <span class="block text-xs text-gray-600 mb-1">PSG</span>
+                <input type="number" id="final-psg" min="0" max="20" value="2"
+                  class="w-16 text-center bg-slate-900 border border-gray-700 rounded-lg py-2 text-2xl font-black text-white focus:outline-none focus:border-blue-500">
+              </div>
+              <div class="mt-4 pl-2">
+                <button onclick="calculerGagnants()" class="bg-emerald-700 hover:bg-emerald-600 text-white font-bold px-4 py-3 rounded-lg text-xs transition-colors flex items-center gap-1.5 shadow">
+                  <i class="fa-solid fa-calculator"></i> Calculer
                 </button>
+              </div>
             </div>
 
-            <!-- Contenu Modal -->
-            <div class="p-6 space-y-6">
-                
-                <!-- Zone de Saisie Score Réel -->
-                <div class="bg-slate-950 p-4 rounded-xl border border-gray-800">
-                    <h4 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3 text-center">Entrez le score réel officiel (Prolongations incluses)</h4>
-                    <div class="flex flex-col items-center gap-4">
-                        <div class="flex items-center justify-center gap-4">
-                            <div class="text-center">
-                                <span class="block text-xs font-semibold text-gray-500 mb-1">Arsenal</span>
-                                <input type="number" id="final-arsenal" min="0" max="99" value="2" 
-                                    class="w-16 text-center bg-slate-900 border border-gray-700 rounded-lg py-2 text-2xl font-black text-white focus:outline-none focus:border-red-500">
-                            </div>
-                            <span class="text-gray-500 font-black text-2xl mt-4">-</span>
-                            <div class="text-center">
-                                <span class="block text-xs font-semibold text-gray-500 mb-1">PSG</span>
-                                <input type="number" id="final-psg" min="0" max="99" value="2" 
-                                    class="w-16 text-center bg-slate-900 border border-gray-700 rounded-lg py-2 text-2xl font-black text-white focus:outline-none focus:border-blue-500">
-                            </div>
-                            <div class="pl-4">
-                                <button onclick="calculerGagnants()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-3 rounded-lg text-xs transition-colors shadow flex items-center gap-1.5">
-                                    <i class="fa-solid fa-calculator"></i> Calculer les Gagnants
-                                </button>
-                            </div>
-                        </div>
+            <!-- TAB si égalité -->
+            <div id="shootout-container" class="hidden pt-4 mt-4 border-t border-gray-800">
+              <p class="text-[11px] text-amber-400 font-bold text-center mb-3 uppercase"><i class="fa-solid fa-circle-question mr-1"></i>Qui remporte les TAB ?</p>
+              <div class="flex justify-center gap-4">
+                <label class="cursor-pointer">
+                  <input type="radio" name="real-tab" value="Arsenal" checked class="peer sr-only">
+                  <div class="border border-gray-700 peer-checked:border-red-500 peer-checked:bg-red-500/10 px-4 py-2 rounded-lg text-xs font-bold text-gray-400 peer-checked:text-white transition-all cursor-pointer">🔴 Arsenal</div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="real-tab" value="PSG" class="peer sr-only">
+                  <div class="border border-gray-700 peer-checked:border-blue-500 peer-checked:bg-blue-500/10 px-4 py-2 rounded-lg text-xs font-bold text-gray-400 peer-checked:text-white transition-all cursor-pointer">🔵 PSG</div>
+                </label>
+              </div>
+            </div>
+          </div>
 
-                        <!-- Sélecteur de T.A.B en cas d'égalité sur le score final -->
-                        <div id="shootout-winner-container" class="hidden w-full pt-4 border-t border-gray-800/50">
-                            <label class="block text-[11px] font-bold text-gray-400 uppercase text-center mb-2">
-                                <i class="fa-solid fa-circle-question text-amber-500"></i> Score d'égalité ! Qui a remporté la séance de Tirs au But (T.A.B.) ?
-                            </label>
-                            <div class="flex justify-center gap-4">
-                                <label class="cursor-pointer">
-                                    <input type="radio" name="real-tab-winner" value="Arsenal" checked class="peer sr-only">
-                                    <div class="bg-slate-900 border border-gray-700 peer-checked:border-red-500 peer-checked:bg-red-500/10 px-4 py-2 rounded-lg text-xs font-bold text-gray-300 peer-checked:text-white transition-all">
-                                        🔴 Arsenal gagne aux T.A.B.
-                                    </div>
-                                </label>
-                                <label class="cursor-pointer">
-                                    <input type="radio" name="real-tab-winner" value="PSG" class="peer sr-only">
-                                    <div class="bg-slate-900 border border-gray-700 peer-checked:border-blue-500 peer-checked:bg-blue-500/10 px-4 py-2 rounded-lg text-xs font-bold text-gray-300 peer-checked:text-white transition-all">
-                                        🔵 PSG gagne aux T.A.B.
-                                    </div>
-                                </label>
-                            </div>
-                        </div>
+          <!-- Podium visuel -->
+          <div>
+            <h4 class="text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center gap-2 mb-4">
+              <i class="fa-solid fa-trophy"></i> Podium — Score exact + bon qualifié
+            </h4>
 
-                    </div>
+            <div id="podium-container" class="hidden grid grid-cols-3 gap-2 pt-6 items-end max-w-sm mx-auto">
+              <!-- 2ème -->
+              <div class="flex flex-col items-center">
+                <div class="text-center mb-1">
+                  <span id="pod-2nd" class="block text-xs font-bold text-gray-300 truncate w-20 text-center">---</span>
+                  <span class="text-[10px] text-gray-600">2ème</span>
                 </div>
-
-                <!-- PODIUM VISUEL DES GAGNANTS -->
-                <div class="space-y-4">
-                    <h4 class="text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center gap-2">
-                        <i class="fa-solid fa-trophy"></i> Le podium des gagnants (Score & Qualification exacts !)
-                    </h4>
-
-                    <!-- Les marches du podium -->
-                    <div id="podium-container" class="grid grid-cols-3 gap-2 pt-6 items-end max-w-md mx-auto hidden">
-                        <!-- 2ème Place -->
-                        <div class="flex flex-col items-center">
-                            <div class="text-center mb-1">
-                                <span id="podium-2nd-name" class="block text-xs font-bold text-gray-300 truncate w-20">---</span>
-                                <span class="text-[10px] text-gray-500">2ème</span>
-                            </div>
-                            <div class="w-full bg-slate-800 h-16 rounded-t-lg flex items-center justify-center border-t-2 border-gray-400">
-                                <i class="fa-solid fa-medal text-gray-400 text-xl"></i>
-                            </div>
-                        </div>
-                        <!-- 1ère Place (Gagnant suprême) -->
-                        <div class="flex flex-col items-center">
-                            <div class="text-center mb-1">
-                                <i class="fa-solid fa-crown text-amber-400 text-sm animate-bounce mb-1"></i>
-                                <span id="podium-1st-name" class="block text-xs font-black text-amber-400 truncate w-24">---</span>
-                                <span class="text-[10px] text-amber-500">Gagnant !</span>
-                            </div>
-                            <div class="w-full bg-amber-500/10 h-24 rounded-t-lg flex items-center justify-center border-t-4 border-amber-500 gold-glow">
-                                <i class="fa-solid fa-trophy text-amber-400 text-3xl"></i>
-                            </div>
-                        </div>
-                        <!-- 3ème Place -->
-                        <div class="flex flex-col items-center">
-                            <div class="text-center mb-1">
-                                <span id="podium-3rd-name" class="block text-xs font-bold text-gray-300 truncate w-20">---</span>
-                                <span class="text-[10px] text-gray-500">3ème</span>
-                            </div>
-                            <div class="w-full bg-slate-850 h-12 rounded-t-lg flex items-center justify-center border-t-2 border-amber-700">
-                                <i class="fa-solid fa-medal text-amber-700 text-lg"></i>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Si aucun gagnant de score exact -->
-                    <div id="no-winners-alert" class="hidden bg-slate-950 p-4 rounded-xl text-center border border-gray-800 text-gray-400 text-xs">
-                        <i class="fa-solid fa-face-frown text-xl text-amber-500 mb-2 block"></i>
-                        Personne n'a trouvé le score exact combiné au bon qualifié.
-                    </div>
-
-                    <!-- Liste des Gagnants en texte si égalités -->
-                    <div id="liste-gagnants-details" class="hidden space-y-2">
-                        <span class="text-[11px] font-bold text-gray-500 uppercase">Liste exhaustive des gagnants :</span>
-                        <div id="gagnants-pills" class="flex flex-wrap gap-1.5">
-                            <!-- Rempli par JS -->
-                        </div>
-                    </div>
-
-                    <!-- Tous les participants du match -->
-                    <div class="space-y-2">
-                        <span class="text-[11px] font-bold text-gray-500 uppercase block">Tous les participants au tirage :</span>
-                        <div id="participants-list" class="max-h-32 overflow-y-auto text-xs bg-slate-950 p-3 rounded-xl border border-gray-900 divide-y divide-gray-800">
-                            <!-- Liste complète en texte -->
-                            <span class="text-gray-600 italic">Aucun participant enregistré.</span>
-                        </div>
-                    </div>
-
+                <div class="w-full bg-slate-800 h-16 rounded-t-lg flex items-center justify-center border-t-2 border-gray-500">
+                  <i class="fa-solid fa-medal text-gray-400 text-xl"></i>
                 </div>
-
+              </div>
+              <!-- 1er -->
+              <div class="flex flex-col items-center">
+                <div class="text-center mb-1">
+                  <i class="fa-solid fa-crown text-amber-400 text-xs animate-bounce mb-1 block"></i>
+                  <span id="pod-1st" class="block text-xs font-black text-amber-400 truncate w-24 text-center">---</span>
+                  <span class="text-[10px] text-amber-500 font-bold">Gagnant !</span>
+                </div>
+                <div class="w-full bg-amber-500/10 h-24 rounded-t-lg flex items-center justify-center border-t-4 border-amber-500 gold-glow">
+                  <i class="fa-solid fa-trophy text-amber-400 text-3xl"></i>
+                </div>
+              </div>
+              <!-- 3ème -->
+              <div class="flex flex-col items-center">
+                <div class="text-center mb-1">
+                  <span id="pod-3rd" class="block text-xs font-bold text-gray-300 truncate w-20 text-center">---</span>
+                  <span class="text-[10px] text-gray-600">3ème</span>
+                </div>
+                <div class="w-full bg-slate-800 h-12 rounded-t-lg flex items-center justify-center border-t-2 border-amber-800">
+                  <i class="fa-solid fa-medal text-amber-700 text-lg"></i>
+                </div>
+              </div>
             </div>
 
-            <!-- Footer Modal -->
-            <div class="bg-slate-950 px-6 py-4 border-t border-gray-800 flex justify-end">
-                <button onclick="fermerModal()" class="bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-bold px-4 py-2.5 rounded-lg transition-colors">
-                    Fermer
-                </button>
+            <div id="no-winners" class="hidden bg-slate-950 p-4 rounded-xl text-center border border-gray-800 text-sm text-gray-500">
+              <i class="fa-solid fa-face-frown text-amber-500 text-xl mb-2 block"></i>
+              Personne n'a trouvé le score exact + bon qualifié.
             </div>
+
+            <!-- Tous les gagnants si >3 -->
+            <div id="all-winners" class="hidden mt-4 space-y-2">
+              <span class="text-[11px] font-bold text-gray-600 uppercase">Tous les gagnants :</span>
+              <div id="winners-pills" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <!-- Participants en liste texte -->
+            <div class="mt-5 space-y-1.5">
+              <span class="text-[11px] font-bold text-gray-600 uppercase block">Tous les participants :</span>
+              <div id="participants-list" class="max-h-36 overflow-y-auto text-xs bg-slate-950 p-3 rounded-xl border border-gray-900 divide-y divide-gray-900/60">
+                <span class="text-gray-700 italic">Chargement…</span>
+              </div>
+            </div>
+          </div>
 
         </div>
+
+        <div class="px-6 py-4 border-t border-gray-800 flex justify-end bg-slate-950">
+          <button onclick="fermerModal()" class="bg-gray-800 hover:bg-gray-700 text-gray-400 text-xs font-bold px-4 py-2.5 rounded-lg transition-colors">Fermer</button>
+        </div>
+      </div>
     </div>
 
-    <!-- Système de notification -->
-    <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2"></div>
+    <!-- Toasts -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 max-w-xs w-full"></div>
 
-    <script>
-        // --- CONFIGURATION SUPABASE ---
-        const SUPABASE_URL = 'https://dhrpgexexluddnprhjwe.supabase.co';
-        const SUPABASE_KEY = 'sb_publishable_krfbtYeS3r73VgDukWrS7g_sY6Fvh97';
-        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  </div>
 
-        // --- CONFIGURATION DU MATCH (Guyane : UTC-3) ---
-        // Clôture des paris : 30 Mai 2026 à 17h00 (Heure de Guyane)
-        const KICKOFF_DATE_STR = "2026-05-30T17:00:00-03:00";
-        const kickoffDate = new Date(KICKOFF_DATE_STR);
+  <script>
+    // =============================
+    // CONFIG SUPABASE
+    // =============================
+    const SUPABASE_URL  = 'https://dhrpgexexluddnprhjwe.supabase.co';
+    const SUPABASE_KEY  = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRocnBnZXhleGx1ZGRucHJoandlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAwNjI4MzUsImV4cCI6MjA5NTYzODgzNX0.XJEdA0INHvXK1XtznfxNEOpAZdp2Qe7ffh_EqETbXMc';
+    const { createClient } = supabase;
+    const db = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-        // Déclencheur d'ouverture automatique de la fenêtre des résultats à 18h55 heure de Guyane (UTC-3)
-        const RESULT_TRIGGER_DATE = new Date("2026-05-30T18:55:00-03:00");
+    // =============================
+    // DATES (Guyane UTC-3)
+    // =============================
+    const KICKOFF   = new Date('2026-05-30T17:00:00-03:00');
+    const RESULT_AT = new Date('2026-05-30T18:55:00-03:00');
 
-        // --- ÉTAT DE L'APPLICATION ---
-        let paris = [];
-        let isLoadingData = false;
+    // =============================
+    // STATE
+    // =============================
+    let allParis = [];
+    let modalAutoOpened = false;
 
-        // Charger et restaurer le pseudo et le score du formulaire
-        function chargerPseudoEtScore() {
-            const pseudoSauvegarde = localStorage.getItem('pseudo_temporaire');
-            const scoreArsenalSauvegarde = localStorage.getItem('score-arsenal-temporaire');
-            const scoresPSGSauvegarde = localStorage.getItem('score-psg-temporaire');
+    // =============================
+    // COUNTDOWN
+    // =============================
+    function updateCountdown() {
+      const now  = new Date();
+      const diff = KICKOFF - now;
 
-            if (pseudoSauvegarde) {
-                document.getElementById('pseudo').value = pseudoSauvegarde;
-            }
-            if (scoreArsenalSauvegarde) {
-                document.getElementById('score-arsenal').value = scoreArsenalSauvegarde;
-            }
-            if (scoresPSGSauvegarde) {
-                document.getElementById('score-psg').value = scoresPSGSauvegarde;
-            }
+      const grid   = document.getElementById('countdown-grid');
+      const closed = document.getElementById('countdown-closed');
+      const title  = document.getElementById('countdown-title');
+      const formSec = document.getElementById('pari-section');
+      const closedAlert = document.getElementById('pari-closed-alert');
+      const adminTrigger = document.getElementById('admin-trigger');
+
+      if (diff <= 0) {
+        grid.classList.add('hidden');
+        title.classList.add('hidden');
+        closed.classList.remove('hidden');
+        formSec.classList.add('hidden');
+        closedAlert.classList.remove('hidden');
+        adminTrigger.classList.remove('hidden');
+      } else {
+        const d = Math.floor(diff / 86400000);
+        const h = Math.floor((diff % 86400000) / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        const s = Math.floor((diff % 60000) / 1000);
+
+        setCD('cd-days',    d);
+        setCD('cd-hours',   h);
+        setCD('cd-minutes', m);
+        setCD('cd-seconds', s);
+
+        grid.classList.remove('hidden');
+        title.classList.remove('hidden');
+        closed.classList.add('hidden');
+        formSec.classList.remove('hidden');
+        closedAlert.classList.add('hidden');
+        adminTrigger.classList.add('hidden');
+      }
+
+      // Ouverture auto modal à 18h55
+      if (now >= RESULT_AT && !modalAutoOpened) {
+        modalAutoOpened = true;
+        ouvrirResultats();
+        showToast('🏆 Fin du match ! Saisissez le score pour le podium.', 'info');
+      }
+    }
+
+    function setCD(id, val) {
+      const el = document.getElementById(id);
+      const str = val.toString().padStart(2, '0');
+      if (el.textContent !== str) {
+        el.textContent = str;
+        el.classList.remove('tick');
+        void el.offsetWidth;
+        el.classList.add('tick');
+      }
+    }
+
+    setInterval(updateCountdown, 1000);
+    updateCountdown();
+
+    // =============================
+    // CHARGER LES PARIS (Supabase)
+    // =============================
+    async function chargerParis() {
+      // Animation refresh
+      const icon = document.getElementById('refresh-icon');
+      icon.classList.add('spinner');
+
+      const { data, error } = await db
+        .from('pronostics')
+        .select('*')
+        .order('created_at', { ascending: true });
+
+      icon.classList.remove('spinner');
+
+      if (error) {
+        console.error(error);
+        showToast('❌ Erreur de connexion à Supabase.', 'error');
+        document.getElementById('loading-state').innerHTML = `<p class="text-red-500 text-xs py-4 text-center">Erreur : ${error.message}</p>`;
+        return;
+      }
+
+      allParis = data || [];
+      renderTable();
+      renderStats();
+      document.getElementById('loading-state').classList.add('hidden');
+      document.getElementById('table-wrapper').classList.remove('hidden');
+    }
+
+    // =============================
+    // RENDU TABLEAU
+    // =============================
+    function renderTable() {
+      const tbody = document.getElementById('paris-tbody');
+      const badge = document.getElementById('badge-total');
+      tbody.innerHTML = '';
+
+      badge.textContent = `${allParis.length} pari(s)`;
+
+      if (allParis.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-gray-700 italic text-sm">Aucun pronostic — soyez le premier !</td></tr>`;
+        return;
+      }
+
+      allParis.slice().reverse().forEach((p, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'pari-row fresh-row';
+
+        const isArsenal = p.favori === 'Arsenal';
+        const badge = isArsenal
+          ? `<span class="bg-red-500/10 text-red-400 border border-red-500/20 px-2.5 py-1 rounded text-xs font-bold">🔴 Arsenal</span>`
+          : `<span class="bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2.5 py-1 rounded text-xs font-bold">🔵 PSG</span>`;
+
+        tr.innerHTML = `
+          <td class="py-3 pl-2 text-gray-600 text-xs">${allParis.length - idx}</td>
+          <td class="py-3 font-semibold text-white text-sm">${escapeHTML(p.pseudo)}</td>
+          <td class="py-3 text-center">${badge}</td>
+          <td class="py-3 text-right pr-2 font-mono font-black text-emerald-400 text-sm">${p.score_arsenal} – ${p.score_psg}</td>
+        `;
+        tbody.appendChild(tr);
+
+        // Enlever l'animation après
+        setTimeout(() => tr.classList.remove('fresh-row'), 2000);
+      });
+    }
+
+    // =============================
+    // STATS
+    // =============================
+    function renderStats() {
+      const total = allParis.length;
+      document.getElementById('stat-total').textContent = total;
+
+      if (total === 0) {
+        ['stat-arsenal','stat-psg'].forEach(id => document.getElementById(id).textContent = '50%');
+        ['bar-arsenal','bar-psg'].forEach(id => document.getElementById(id).style.width = '50%');
+        ['lbl-arsenal','lbl-psg'].forEach(id => document.getElementById(id).textContent = '50%');
+        return;
+      }
+
+      const nArs = allParis.filter(p => p.favori === 'Arsenal').length;
+      const pArs = Math.round((nArs / total) * 100);
+      const pPsg = 100 - pArs;
+
+      document.getElementById('stat-arsenal').textContent = `${pArs}%`;
+      document.getElementById('stat-psg').textContent     = `${pPsg}%`;
+      document.getElementById('bar-arsenal').style.width  = `${pArs}%`;
+      document.getElementById('bar-psg').style.width      = `${pPsg}%`;
+      document.getElementById('lbl-arsenal').textContent  = `${pArs}%`;
+      document.getElementById('lbl-psg').textContent      = `${pPsg}%`;
+    }
+
+    // =============================
+    // SOUMISSION FORMULAIRE
+    // =============================
+    document.getElementById('pari-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+
+      if (new Date() >= KICKOFF) {
+        showToast('⛔ Les paris sont fermés !', 'error');
+        return;
+      }
+
+      const pseudo      = document.getElementById('pseudo').value.trim();
+      const favoriEl    = document.querySelector('input[name="favori"]:checked');
+      const scoreArs    = parseInt(document.getElementById('score-arsenal').value);
+      const scorePsg    = parseInt(document.getElementById('score-psg').value);
+
+      if (!pseudo || !favoriEl || isNaN(scoreArs) || isNaN(scorePsg)) {
+        showToast('⚠️ Remplis tous les champs.', 'error');
+        return;
+      }
+
+      const favori = favoriEl.value;
+
+      // Cohérence score / favori
+      if (scoreArs > scorePsg && favori !== 'Arsenal') {
+        showToast('⚠️ Score Arsenal gagnant mais PSG choisi comme qualifié.', 'error'); return;
+      }
+      if (scorePsg > scoreArs && favori !== 'PSG') {
+        showToast('⚠️ Score PSG gagnant mais Arsenal choisi comme qualifié.', 'error'); return;
+      }
+
+      // Vérifier doublon localement
+      if (allParis.some(p => p.pseudo.toLowerCase() === pseudo.toLowerCase())) {
+        showToast('❌ Ce pseudo a déjà un pronostic !', 'error');
+        return;
+      }
+
+      // Désactiver le bouton
+      const btn = document.getElementById('btn-valider');
+      const icon = document.getElementById('btn-icon');
+      const label = document.getElementById('btn-label');
+      btn.disabled = true;
+      icon.className = 'fa-solid fa-circle-notch spinner';
+      label.textContent = 'Envoi en cours…';
+
+      const { error } = await db.from('pronostics').insert([{
+        pseudo,
+        favori,
+        score_arsenal : scoreArs,
+        score_psg     : scorePsg
+      }]);
+
+      btn.disabled = false;
+      icon.className = 'fa-solid fa-paper-plane';
+      label.textContent = 'Enregistrer mon pronostic';
+
+      if (error) {
+        if (error.code === '23505') {
+          showToast('❌ Ce pseudo existe déjà !', 'error');
+        } else {
+          showToast('❌ Erreur : ' + error.message, 'error');
         }
-
-        // Sauvegarder le pseudo et le score pendant la saisie (LocalStorage local)
-        document.getElementById('pseudo').addEventListener('input', function() {
-            localStorage.setItem('pseudo_temporaire', this.value);
-        });
-
-        document.getElementById('score-arsenal').addEventListener('input', function() {
-            localStorage.setItem('score-arsenal-temporaire', this.value);
-        });
-
-        document.getElementById('score-psg').addEventListener('input', function() {
-            localStorage.setItem('score-psg-temporaire', this.value);
-        });
-
-        // --- FONCTIONS SUPABASE ---
-        async function chargerParisDepuisSupabase() {
-            if (isLoadingData) return;
-            isLoadingData = true;
-
-            try {
-                const { data, error } = await supabase
-                    .from('pronostics')
-                    .select('*')
-                    .order('created_at', { ascending: false });
-
-                if (error) throw error;
-
-                paris = data.map(p => ({
-                    pseudo: p.pseudo,
-                    favori: p.favori,
-                    scoreArsenal: p.score_arsenal,
-                    scorePSG: p.score_psg
-                }));
-
-                renderParisList();
-                calculerStatistiques();
-            } catch (error) {
-                console.error('Erreur lors du chargement des données:', error);
-                showToast('⚠️ Impossible de charger les données depuis le serveur', 'error');
-            } finally {
-                isLoadingData = false;
-            }
-        }
-
-        async function ajouterPariASupabase(pseudo, favori, scoreArsenal, scorePSG) {
-            try {
-                const { error } = await supabase
-                    .from('pronostics')
-                    .insert([{
-                        pseudo,
-                        favori,
-                        score_arsenal: scoreArsenal,
-                        score_psg: scorePSG
-                    }]);
-
-                if (error) throw error;
-
-                // Recharger les données depuis le serveur
-                await chargerParisDepuisSupabase();
-                return true;
-            } catch (error) {
-                console.error('Erreur lors de l\'ajout du pari:', error);
-                if (error.code === '23505') {
-                    showToast('❌ Ce pseudo a déjà enregistré un pronostic !', 'error');
-                } else {
-                    showToast('⚠️ Impossible d\'enregistrer le pronostic', 'error');
-                }
-                return false;
-            }
-        }
-
-        // Écouter les changements en temps réel
-        supabase
-            .channel('pronostics-changes')
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'pronostics' }, (payload) => {
-                console.log('Changement détecté:', payload);
-                chargerParisDepuisSupabase();
-            })
-            .subscribe();
-
-        // --- GESTION DU COMPTE À REBOURS & DÉCLENCHEURS ---
-        function updateCountdown() {
-            const now = new Date();
-            const timeDiff = kickoffDate.getTime() - now.getTime();
-
-            const daysSpan = document.getElementById('days');
-            const hoursSpan = document.getElementById('hours');
-            const minutesSpan = document.getElementById('minutes');
-            const secondsSpan = document.getElementById('seconds');
-            const countdownTitle = document.getElementById('countdown-title');
-            const countdownEl = document.getElementById('countdown');
-            const countdownClosed = document.getElementById('countdown-closed');
-            
-            const formSection = document.getElementById('pari-section');
-            const closedAlert = document.getElementById('pari-closed-alert');
-
-            // 1. Fermeture automatique du formulaire de paris à 17h00
-            if (timeDiff <= 0) {
-                daysSpan.textContent = "00";
-                hoursSpan.textContent = "00";
-                minutesSpan.textContent = "00";
-                secondsSpan.textContent = "00";
-                
-                countdownTitle.classList.add('hidden');
-                countdownEl.classList.add('hidden');
-                countdownClosed.classList.remove('hidden');
-
-                formSection.classList.add('hidden');
-                closedAlert.classList.remove('hidden');
-            } else {
-                const days = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
-                const hours = Math.floor((timeDiff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-                const minutes = Math.floor((timeDiff % (1000 * 60 * 60)) / (1000 * 60));
-                const seconds = Math.floor((timeDiff % (1000 * 60)) / 1000);
-
-                daysSpan.textContent = days.toString().padStart(2, '0');
-                hoursSpan.textContent = hours.toString().padStart(2, '0');
-                minutesSpan.textContent = minutes.toString().padStart(2, '0');
-                secondsSpan.textContent = seconds.toString().padStart(2, '0');
-
-                formSection.classList.remove('hidden');
-                closedAlert.classList.add('hidden');
-                countdownTitle.classList.remove('hidden');
-                countdownEl.classList.remove('hidden');
-                countdownClosed.classList.add('hidden');
-            }
-
-            // 2. Vérification de l'ouverture automatique de la fenêtre à 18h55
-            verifierOuvertureAutomatiqueResultat(now);
-        }
-
-        let modalDejaOuvertAutomatiquement = false;
-        function verifierOuvertureAutomatiqueResultat(now) {
-            if (now >= RESULT_TRIGGER_DATE && !modalDejaOuvertAutomatiquement) {
-                modalDejaOuvertAutomatiquement = true;
-                ouvrirResultats();
-                showToast("🏆 Fin du match ! Saisissez le résultat pour générer le podium !", "info");
-            }
-        }
-
-        // --- GESTION DES PARIS ET STATISTIQUES ---
-
-        // Fonction sauvegarderParis() est maintenant remplacée par Supabase
-
-        function renderParisList() {
-            const tbody = document.getElementById('liste-paris-tbody');
-            const badge = document.getElementById('badge-total');
-            
-            tbody.innerHTML = '';
-            
-            if (paris.length === 0) {
-                tbody.innerHTML = `
-                    <tr id="empty-row">
-                        <td colspan="3" class="py-6 text-center text-gray-600 italic">
-                            Aucun pronostic enregistré pour le moment. Soyez le premier !
-                        </td>
-                    </tr>`;
-                badge.textContent = "0 Pari";
-                return;
-            }
-
-            badge.textContent = `${paris.length} Pari(s)`;
-
-            const parisAffiches = [...paris].reverse();
-
-            parisAffiches.forEach(pari => {
-                const tr = document.createElement('tr');
-                tr.className = "border-b border-gray-800/50 hover:bg-slate-900/40 transition-colors";
-                
-                let favoriBadge = '';
-                if (pari.favori === 'Arsenal') {
-                    favoriBadge = '<span class="bg-red-500/10 text-red-400 border border-red-500/20 px-2.5 py-1 rounded text-xs font-bold"><i class="fa-solid fa-shield-halved mr-1"></i> Arsenal</span>';
-                } else {
-                    favoriBadge = '<span class="bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2.5 py-1 rounded text-xs font-bold"><i class="fa-solid fa-shield-halved mr-1"></i> PSG</span>';
-                }
-
-                tr.innerHTML = `
-                    <td class="py-3 pl-2 font-semibold text-white">${escapeHTML(pari.pseudo)}</td>
-                    <td class="py-3 text-center">${favoriBadge}</td>
-                    <td class="py-3 text-right pr-2 font-mono font-bold text-emerald-400">${pari.scoreArsenal} - ${pari.scorePSG}</td>
-                `;
-                tbody.appendChild(tr);
-            });
-        }
-
-        function calculerStatistiques() {
-            const total = paris.length;
-            document.getElementById('stat-total-parieurs').textContent = total;
-
-            if (total === 0) {
-                document.getElementById('stat-fav-arsenal').textContent = "50%";
-                document.getElementById('stat-fav-psg').textContent = "50%";
-                document.getElementById('bar-arsenal').style.width = "50%";
-                document.getElementById('bar-psg').style.width = "50%";
-                document.getElementById('lbl-bar-arsenal').textContent = "50%";
-                document.getElementById('lbl-bar-psg').textContent = "50%";
-                return;
-            }
-
-            const arsenalCount = paris.filter(p => p.favori === 'Arsenal').length;
-            const psgCount = paris.filter(p => p.favori === 'PSG').length;
-
-            const pctArsenal = Math.round((arsenalCount / total) * 100);
-            const pctPSG = 100 - pctArsenal;
-
-            document.getElementById('stat-fav-arsenal').textContent = `${pctArsenal}%`;
-            document.getElementById('stat-fav-psg').textContent = `${pctPSG}%`;
-
-            document.getElementById('bar-arsenal').style.width = `${pctArsenal}%`;
-            document.getElementById('bar-psg').style.width = `${pctPSG}%`;
-
-            document.getElementById('lbl-bar-arsenal').textContent = `${pctArsenal}%`;
-            document.getElementById('lbl-bar-psg').textContent = `${pctPSG}%`;
-        }
-
-        // --- SOUMISSION DU FORMULAIRE DE PARI ---
-        document.getElementById('pari-form').addEventListener('submit', async function(e) {
-            e.preventDefault();
-
-            if (new Date() >= kickoffDate) {
-                showToast("⚠️ Les paris sont fermés ! Le match a déjà commencé.", "error");
-                return;
-            }
-
-            const pseudo = document.getElementById('pseudo').value.trim();
-            const favoriInput = document.querySelector('input[name="favori"]:checked');
-            const scoreArsenal = parseInt(document.getElementById('score-arsenal').value);
-            const scorePSG = parseInt(document.getElementById('score-psg').value);
-
-            if (!pseudo || !favoriInput || isNaN(scoreArsenal) || isNaN(scorePSG)) {
-                showToast("⚠️ Veuillez remplir tous les champs correctement.", "error");
-                return;
-            }
-
-            const favori = favoriInput.value;
-            // Cohérence de saisie
-            if (scoreArsenal > scorePSG && favori !== 'Arsenal') {
-                showToast("⚠️ Vous pronostiquez Arsenal gagnant au score, mais le vainqueur final choisi est le PSG.", "error");
-                return;
-            }
-            if (scorePSG > scoreArsenal && favori !== 'PSG') {
-                showToast("⚠️ Vous pronostiquez le PSG gagnant au score, mais le vainqueur final choisi est Arsenal.", "error");
-                return;
-            }
-
-            // Ajouter le pari à Supabase
-            const success = await ajouterPariASupabase(pseudo, favori, scoreArsenal, scorePSG);
-
-            if (success) {
-                document.getElementById('pseudo').value = '';
-                if (document.querySelector('input[name="favori"]:checked')) {
-                    document.querySelector('input[name="favori"]:checked').checked = false;
-                }
-                document.getElementById('score-arsenal').value = '';
-                document.getElementById('score-psg').value = '';
-
-                // Effacer les données temporaires du LocalStorage après validation
-                localStorage.removeItem('pseudo_temporaire');
-                localStorage.removeItem('score-arsenal-temporaire');
-                localStorage.removeItem('score-psg-temporaire');
-
-                showToast("✅ Pronostic enregistré avec succès !", "success");
-            }
-        });
-
-        // --- GESTION DU MODAL RÉSULTATS & CALCUL PODIUM ---
-
-        function detecterScoreNulSaisi() {
-            const finalArsenal = parseInt(document.getElementById('final-arsenal').value);
-            const finalPSG = parseInt(document.getElementById('final-psg').value);
-            const shootoutContainer = document.getElementById('shootout-winner-container');
-
-            if (!isNaN(finalArsenal) && !isNaN(finalPSG) && finalArsenal === finalPSG) {
-                shootoutContainer.classList.remove('hidden');
-            } else {
-                shootoutContainer.classList.add('hidden');
-            }
-        }
-
-        document.getElementById('final-arsenal').addEventListener('input', detecterScoreNulSaisi);
-        document.getElementById('final-psg').addEventListener('input', detecterScoreNulSaisi);
-
-        function ouvrirResultats() {
-            document.getElementById('modal-resultat').classList.remove('hidden');
-            detecterScoreNulSaisi();
-            actualiserListeParticipantsModal();
-        }
-
-        function fermerModal() {
-            document.getElementById('modal-resultat').classList.add('hidden');
-        }
-
-        function actualiserListeParticipantsModal() {
-            const container = document.getElementById('participants-list');
-            container.innerHTML = '';
-
-            if (paris.length === 0) {
-                container.innerHTML = '<span class="text-gray-600 italic">Aucun participant enregistré.</span>';
-                return;
-            }
-
-            paris.forEach(p => {
-                const item = document.createElement('div');
-                item.className = "py-1.5 flex justify-between items-center text-gray-400";
-                item.innerHTML = `
-                    <span class="font-semibold text-gray-300">${escapeHTML(p.pseudo)}</span>
-                    <span class="font-mono text-xs bg-slate-900 px-2 py-0.5 rounded border border-gray-800">
-                        Qualifié : ${p.favori} (${p.scoreArsenal}-${p.scorePSG})
-                    </span>
-                `;
-                container.appendChild(item);
-            });
-        }
-
-        function calculerGagnants() {
-            const realArsenal = parseInt(document.getElementById('final-arsenal').value);
-            const realPSG = parseInt(document.getElementById('final-psg').value);
-
-            if (isNaN(realArsenal) || isNaN(realPSG)) {
-                showToast("⚠️ Veuillez entrer un score final valide.", "error");
-                return;
-            }
-
-            let realWinner = "";
-            if (realArsenal > realPSG) {
-                realWinner = "Arsenal";
-            } else if (realPSG > realArsenal) {
-                realWinner = "PSG";
-            } else {
-                const checkedTab = document.querySelector('input[name="real-tab-winner"]:checked');
-                realWinner = checkedTab ? checkedTab.value : "Arsenal";
-            }
-
-            // Filtrer les gagnants (score exact ET bon vainqueur qualifié aux TAB ou temps règlementaire)
-            const gagnants = paris.filter(p => {
-                const scoreExactOk = p.scoreArsenal === realArsenal && p.scorePSG === realPSG;
-                const favoriOk = p.favori === realWinner;
-                return scoreExactOk && favoriOk;
-            });
-
-            const podiumContainer = document.getElementById('podium-container');
-            const noWinnersAlert = document.getElementById('no-winners-alert');
-            const detailsContainer = document.getElementById('liste-gagnants-details');
-            const pillsContainer = document.getElementById('gagnants-pills');
-
-            pillsContainer.innerHTML = '';
-            document.getElementById('podium-1st-name').textContent = "---";
-            document.getElementById('podium-2nd-name').textContent = "---";
-            document.getElementById('podium-3rd-name').textContent = "---";
-
-            if (gagnants.length === 0) {
-                podiumContainer.classList.add('hidden');
-                detailsContainer.classList.add('hidden');
-                noWinnersAlert.classList.remove('hidden');
-                
-                let messageAucunGagne = "ℹ️ Aucun parieur n'a trouvé le score exact";
-                if (realArsenal === realPSG) {
-                    messageAucunGagne += ` avec la qualification de ${realWinner} aux T.A.B.`;
-                } else {
-                    messageAucunGagne += ".";
-                }
-                showToast(messageAucunGagne, "info");
-                return;
-            }
-
-            noWinnersAlert.classList.add('hidden');
-            podiumContainer.classList.remove('hidden');
-            detailsContainer.classList.remove('hidden');
-
-            // Placement des 3 premiers sur le podium visuel
-            if (gagnants[0]) {
-                document.getElementById('podium-1st-name').textContent = gagnants[0].pseudo;
-                document.getElementById('podium-1st-name').title = gagnants[0].pseudo;
-            }
-            if (gagnants[1]) {
-                document.getElementById('podium-2nd-name').textContent = gagnants[1].pseudo;
-                document.getElementById('podium-2nd-name').title = gagnants[1].pseudo;
-            } else {
-                document.getElementById('podium-2nd-name').textContent = "Aucun";
-            }
-            if (gagnants[2]) {
-                document.getElementById('podium-3rd-name').textContent = gagnants[2].pseudo;
-                document.getElementById('podium-3rd-name').title = gagnants[2].pseudo;
-            } else {
-                document.getElementById('podium-3rd-name').textContent = "Aucun";
-            }
-
-            // Génération de badges pour tous les gagnants (utile s'il y a plus de 3 personnes à égalité)
-            gagnants.forEach(g => {
-                const pill = document.createElement('span');
-                pill.className = "inline-flex items-center gap-1 bg-amber-500/10 text-amber-400 border border-amber-500/30 text-xs font-bold px-3 py-1 rounded-full animate-pulse";
-                pill.innerHTML = `<i class="fa-solid fa-trophy text-[10px]"></i> ${escapeHTML(g.pseudo)} (${g.scoreArsenal}-${g.scorePSG})`;
-                pillsContainer.appendChild(pill);
-            });
-
-            showToast(`🏆 Félicitations aux ${gagnants.length} gagnant(s) !`, "success");
-        }
-
-        // --- OUTILS ET NOTIFICATIONS ---
-
-        function showToast(message, type = "success") {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            
-            let bgClass = "bg-slate-900 border-emerald-500/50 text-emerald-400";
-            let icon = '<i class="fa-solid fa-circle-check"></i>';
-
-            if (type === "error") {
-                bgClass = "bg-slate-900 border-red-500/50 text-red-400";
-                icon = '<i class="fa-solid fa-circle-xmark"></i>';
-            } else if (type === "info") {
-                bgClass = "bg-slate-900 border-blue-500/50 text-blue-400";
-                icon = '<i class="fa-solid fa-circle-info"></i>';
-            }
-
-            toast.className = `flex items-center gap-3 px-4 py-3 rounded-xl border ${bgClass} shadow-2xl transition-all duration-300 transform translate-y-5 opacity-0 text-sm font-semibold max-w-sm`;
-            toast.innerHTML = `${icon} <span>${message}</span>`;
-            
-            container.appendChild(toast);
-
-            setTimeout(() => {
-                toast.classList.remove('translate-y-5', 'opacity-0');
-            }, 50);
-
-            setTimeout(() => {
-                toast.classList.add('translate-y-2', 'opacity-0');
-                setTimeout(() => {
-                    toast.remove();
-                }, 300);
-            }, 4000);
-        }
-
-        function escapeHTML(str) {
-            return str.replace(/[&<>'"]/g, 
-                tag => ({
-                    '&': '&amp;',
-                    '<': '&lt;',
-                    '>': '&gt;',
-                    "'": '&#39;',
-                    '"': '&quot;'
-                }[tag] || tag)
-            );
-        }
-
-        // --- ENREGISTREMENTS ET INITIALISATION ---
-
-        chargerPseudoEtScore();
-        chargerParisDepuisSupabase();
-
-        updateCountdown();
-        const countdownInterval = setInterval(updateCountdown, 1000);
-
-    </script>
+        return;
+      }
+
+      // Reset form
+      this.reset();
+      showToast('✅ Pronostic enregistré !', 'success');
+      await chargerParis();
+    });
+
+    // =============================
+    // REALTIME (écoute en direct)
+    // =============================
+    db.channel('pronostics-rt')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pronostics' }, () => {
+        chargerParis();
+      })
+      .subscribe();
+
+    // =============================
+    // MODAL RÉSULTATS
+    // =============================
+    function ouvrirResultats() {
+      document.getElementById('modal-resultat').classList.remove('hidden');
+      detecterEgalite();
+      actualiserParticipantsModal();
+    }
+
+    function fermerModal() {
+      document.getElementById('modal-resultat').classList.add('hidden');
+    }
+
+    document.getElementById('final-arsenal').addEventListener('input', detecterEgalite);
+    document.getElementById('final-psg').addEventListener('input', detecterEgalite);
+
+    function detecterEgalite() {
+      const a = parseInt(document.getElementById('final-arsenal').value);
+      const p = parseInt(document.getElementById('final-psg').value);
+      const cont = document.getElementById('shootout-container');
+      if (!isNaN(a) && !isNaN(p) && a === p) {
+        cont.classList.remove('hidden');
+      } else {
+        cont.classList.add('hidden');
+      }
+    }
+
+    function actualiserParticipantsModal() {
+      const el = document.getElementById('participants-list');
+      el.innerHTML = '';
+      if (allParis.length === 0) {
+        el.innerHTML = '<span class="text-gray-700 italic">Aucun participant.</span>';
+        return;
+      }
+      allParis.forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'py-1.5 flex justify-between items-center';
+        div.innerHTML = `
+          <span class="font-semibold text-gray-300">${escapeHTML(p.pseudo)}</span>
+          <span class="font-mono text-[11px] bg-slate-900 px-2 py-0.5 rounded border border-gray-800 text-gray-500">
+            ${p.favori} · ${p.score_arsenal}–${p.score_psg}
+          </span>
+        `;
+        el.appendChild(div);
+      });
+    }
+
+    function calculerGagnants() {
+      const rA = parseInt(document.getElementById('final-arsenal').value);
+      const rP = parseInt(document.getElementById('final-psg').value);
+      if (isNaN(rA) || isNaN(rP)) { showToast('⚠️ Score final invalide.', 'error'); return; }
+
+      let realWinner;
+      if (rA > rP) realWinner = 'Arsenal';
+      else if (rP > rA) realWinner = 'PSG';
+      else {
+        const tab = document.querySelector('input[name="real-tab"]:checked');
+        realWinner = tab ? tab.value : 'Arsenal';
+      }
+
+      const gagnants = allParis.filter(p =>
+        p.score_arsenal === rA && p.score_psg === rP && p.favori === realWinner
+      );
+
+      const podium = document.getElementById('podium-container');
+      const noWin  = document.getElementById('no-winners');
+      const allWin = document.getElementById('all-winners');
+      const pills  = document.getElementById('winners-pills');
+
+      pills.innerHTML = '';
+      ['pod-1st','pod-2nd','pod-3rd'].forEach(id => document.getElementById(id).textContent = '---');
+
+      if (gagnants.length === 0) {
+        podium.classList.add('hidden');
+        noWin.classList.remove('hidden');
+        allWin.classList.add('hidden');
+        showToast('Aucun parieur n\'a trouvé le score exact.', 'info');
+        return;
+      }
+
+      noWin.classList.add('hidden');
+      podium.classList.remove('hidden');
+      allWin.classList.remove('hidden');
+
+      if (gagnants[0]) document.getElementById('pod-1st').textContent = gagnants[0].pseudo;
+      if (gagnants[1]) document.getElementById('pod-2nd').textContent = gagnants[1].pseudo;
+      else document.getElementById('pod-2nd').textContent = '—';
+      if (gagnants[2]) document.getElementById('pod-3rd').textContent = gagnants[2].pseudo;
+      else document.getElementById('pod-3rd').textContent = '—';
+
+      gagnants.forEach(g => {
+        const span = document.createElement('span');
+        span.className = 'inline-flex items-center gap-1 bg-amber-500/10 text-amber-400 border border-amber-500/30 text-xs font-bold px-3 py-1 rounded-full';
+        span.innerHTML = `<i class="fa-solid fa-trophy text-[10px]"></i> ${escapeHTML(g.pseudo)} (${g.score_arsenal}–${g.score_psg})`;
+        pills.appendChild(span);
+      });
+
+      showToast(`🏆 ${gagnants.length} gagnant(s) !`, 'success');
+    }
+
+    // =============================
+    // TOAST
+    // =============================
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        success: 'border-emerald-500/40 text-emerald-400',
+        error  : 'border-red-500/40 text-red-400',
+        info   : 'border-blue-500/40 text-blue-400'
+      };
+      const icons = {
+        success: 'fa-circle-check',
+        error  : 'fa-circle-xmark',
+        info   : 'fa-circle-info'
+      };
+      el.className = `toast flex items-center gap-3 px-4 py-3 rounded-xl border bg-slate-900 shadow-2xl text-sm font-semibold ${colors[type] || colors.success}`;
+      el.innerHTML = `<i class="fa-solid ${icons[type] || icons.success}"></i><span>${msg}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('toast-out');
+        setTimeout(() => el.remove(), 350);
+      }, 4000);
+    }
+
+    // =============================
+    // UTILS
+    // =============================
+    function escapeHTML(str) {
+      return String(str).replace(/[&<>'"]/g, c =>
+        ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
+    }
+
+    // =============================
+    // INIT
+    // =============================
+    chargerParis();
+  </script>
 </body>
 </html>
